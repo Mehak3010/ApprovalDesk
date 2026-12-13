@@ -31,10 +31,17 @@ def home(request):
     return redirect("login")
 
 
+def _is_naive(request):
+    # ?naive=1 reproduces the original N+1 implementation for the before/after demo.
+    return request.GET.get("naive") == "1"
+
+
 @login_required
 def my_requests(request):
-    qs = querysets.my_requests_queryset(request.user)
-    return render(request, "approvals/my_requests.html", {"requests": qs})
+    qs = querysets.my_requests_queryset(request.user, naive=_is_naive(request))
+    return render(
+        request, "approvals/my_requests.html", {"requests": qs, "naive": _is_naive(request)}
+    )
 
 
 @login_required
@@ -173,8 +180,8 @@ def document_refresh(request, pk, doc_pk):
 def approval_queue(request):
     if not (roles.is_approver(request.user) or roles.is_admin(request.user)):
         raise PermissionDenied("Only approvers and admins have an approval queue.")
-    qs = querysets.queue_queryset(request.user)
-    return render(request, "approvals/queue.html", {"requests": qs})
+    qs = querysets.queue_queryset(request.user, naive=_is_naive(request))
+    return render(request, "approvals/queue.html", {"requests": qs, "naive": _is_naive(request)})
 
 
 @login_required
