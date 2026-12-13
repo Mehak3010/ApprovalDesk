@@ -357,3 +357,11 @@ interop test proving a token Django issues is accepted
 | 4. Accessibility | Keyboard nav, focus states, labels, landmarks, contrast | §7 axe 0 violations / Lighthouse 100 |
 | 5. Performance | Naive queue → N+1 found and fixed | §6 400 → 2 queries |
 | 6. Git | Branches, PRs, conflict, interactive rebase, CI | §8 + CONTRIBUTING.md |
+
+---
+
+## Troubleshooting
+
+- **`ImproperlyConfigured: SECRET_KEY`** — copy `.env.example` to `.env` and set `DJANGO_SECRET_KEY`.
+- **Worker returns `401`** — Django and the worker must share `WORKER_JWT_SECRET`; restart both processes after changing it.
+- **`pytest` cannot import Django** — run tests through the project virtualenv (`python -m pytest`), not a global interpreter.
