@@ -1,0 +1,13 @@
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[lint.per-file-ignores]
+"*/migrations/*" = ["E", "F"]
+"tests/*" = ["E501"]
+
+[format]
+quote-style = "double"

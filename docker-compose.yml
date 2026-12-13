@@ -1,0 +1,52 @@
+name: approvaldesk
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: approvaldesk
+      POSTGRES_USER: approvaldesk
+      POSTGRES_PASSWORD: approvaldesk
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U approvaldesk -d approvaldesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  worker:
+    build: .
+    command: uvicorn worker.app:app --host 0.0.0.0 --port 8001
+    env_file:
+      - .env
+    ports:
+      - "8001:8001"
+
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_demo --requests 120 &&
+             python manage.py runserver 0.0.0.0:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://approvaldesk:approvaldesk@db:5432/approvaldesk
+      WORKER_BASE_URL: http://worker:8001
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    volumes:
+      - media:/app/media
+
+volumes:
+  pgdata:
+  media:
