@@ -241,12 +241,14 @@ meaningful metric; wall time varies with the machine.
 
 ## 7. Accessibility audit (gap 4)
 
-Accessibility was built into the templates and CSS from the start (skip link,
-visible `:focus-visible` outline, labelled inputs, ordered headings,
-`header`/`nav`/`main` landmarks, `aria-live` messages, status shown as **text
-plus colour**, WCAG AA body contrast `#1b1f23` on `#ffffff` ≈ 16:1). Because
-of that there was no separate pre-fix snapshot to record, so the "before"
-column is `n/a` rather than a made-up number.
+**Achieved: Lighthouse 100 (accessibility) and 0 axe-core violations.** No
+"before" score is claimed, because accessibility was built into the templates
+and CSS from the start (skip link, visible `:focus-visible` outline, labelled
+inputs, ordered headings, `header`/`nav`/`main` landmarks, `aria-live`
+messages, status shown as **text plus colour**, WCAG AA body contrast
+`#1b1f23` on `#ffffff` ≈ 16:1). There was no separate pre-fix snapshot to
+take a measurement against, so the "before" column stays `n/a` rather than a
+made-up number.
 
 **Tooling** ([benchmarks/a11y_audit.js](file:///C:/Users/lenovo/Documents/Trae/default/benchmarks/a11y_audit.js)):
 `axe-core` (full default ruleset) driven by Puppeteer over 7 real pages, and
