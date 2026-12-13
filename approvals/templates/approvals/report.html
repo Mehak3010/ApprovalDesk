@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Monthly report — ApprovalDesk{% endblock %}
+{% block content %}
+<h1>Monthly summary</h1>
+<p class="help">Approved requests for {{ month_name }} {{ year }} — {{ department_label }}.</p>
+
+<form method="get" class="row">
+  <div>
+    <label for="id_year">Year</label>
+    <input type="number" id="id_year" name="year" value="{{ year }}" min="2000" max="2100">
+  </div>
+  <div>
+    <label for="id_month">Month</label>
+    <input type="number" id="id_month" name="month" value="{{ month }}" min="1" max="12">
+  </div>
+  <div style="align-self:end">
+    <button type="submit">Update</button>
+  </div>
+</form>
+
+<table>
+  <caption>Approved requests grouped by department.</caption>
+  <thead>
+    <tr>
+      <th scope="col">Department</th>
+      <th scope="col">Approved requests</th>
+      <th scope="col">Total amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.department__name }}</td>
+      <td>{{ row.count }}</td>
+      <td>{{ row.total|default:"0" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">No approved requests for this period.</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th scope="row">Total</th>
+      <td>{{ rows|length }}</td>
+      <td>{{ total }}</td>
+    </tr>
+  </tfoot>
+</table>
+
+<p><a href="{% url 'approvals:report_csv' %}?year={{ year }}&amp;month={{ month }}">Download this report as CSV</a></p>
+{% endblock %}

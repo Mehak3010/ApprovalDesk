@@ -1,0 +1,68 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ApprovalDesk{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <strong>ApprovalDesk</strong>
+    {% if user.is_authenticated %}
+      <span class="who">
+        — {{ user.username }}{% if user.department %} ({{ user.department }}){% endif %}
+        {% if is_admin %}[Admin]{% elif is_approver %}[Approver]{% elif is_requester %}[Requester]{% endif %}
+      </span>
+    {% endif %}
+  </header>
+
+  {% if user.is_authenticated %}
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="{% url 'approvals:my_requests' %}"
+        {% if request.resolver_match.view_name == 'approvals:my_requests' %}aria-current="page"{% endif %}>My requests</a></li>
+      {% if is_requester or is_admin %}
+      <li><a href="{% url 'approvals:request_create' %}"
+        {% if request.resolver_match.view_name == 'approvals:request_create' %}aria-current="page"{% endif %}>New request</a></li>
+      {% endif %}
+      {% if is_approver or is_admin %}
+      <li><a href="{% url 'approvals:approval_queue' %}"
+        {% if request.resolver_match.view_name == 'approvals:approval_queue' %}aria-current="page"{% endif %}>Approval queue</a></li>
+      {% endif %}
+      <li><a href="{% url 'approvals:monthly_report' %}"
+        {% if request.resolver_match.view_name == 'approvals:monthly_report' %}aria-current="page"{% endif %}>Monthly report</a></li>
+      <li><a href="{% url 'approvals:audit_list' %}"
+        {% if request.resolver_match.view_name == 'approvals:audit_list' %}aria-current="page"{% endif %}>Audit log</a></li>
+      {% if is_admin %}
+      <li><a href="{% url 'admin:index' %}">Admin</a></li>
+      {% endif %}
+      <li>
+        <form method="post" action="{% url 'logout' %}" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" class="secondary">Log out</button>
+        </form>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+
+  <main id="main" tabindex="-1">
+    {% if messages %}
+    <ul class="messages" aria-live="polite" role="status">
+      {% for message in messages %}
+      <li class="{{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-header" style="border-top:1px solid var(--line);border-bottom:none;margin-top:2rem">
+    <small class="who">ApprovalDesk — portfolio project. Workflow &amp; document approval with background processing.</small>
+  </footer>
+</body>
+</html>
