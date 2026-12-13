@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit request{% else %}New request{% endif %} — ApprovalDesk{% endblock %}
+{% block content %}
+<h1>{% if mode == 'edit' %}Edit draft{% else %}New request{% endif %}</h1>
+<div class="card" style="max-width:36rem">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div aria-live="assertive" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <label for="{{ form.title.id_for_label }}">Title</label>
+    {{ form.title }}
+    <p class="help" id="id_title_help">A short description, e.g. "Acme Ltd invoice 2024-118".</p>
+    {{ form.title.errors }}
+
+    <label for="{{ form.request_type.id_for_label }}">Request type</label>
+    {{ form.request_type }}
+    {{ form.request_type.errors }}
+
+    <label for="{{ form.amount.id_for_label }}">Amount</label>
+    {{ form.amount }}
+    {{ form.amount.errors }}
+
+    <label for="{{ form.department.id_for_label }}">Department</label>
+    {{ form.department }}
+    {{ form.department.errors }}
+
+    <div class="actions">
+      <button type="submit">{% if mode == 'edit' %}Save draft{% else %}Create draft{% endif %}</button>
+      <a href="{% url 'approvals:my_requests' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

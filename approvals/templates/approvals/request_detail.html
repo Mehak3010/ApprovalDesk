@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}{{ req.title }} — ApprovalDesk{% endblock %}
+{% block content %}
+<h1>{{ req.title }}</h1>
+<p>
+  <span class="badge badge-{{ req.status }}">{{ req.get_status_display }}</span>
+  <span class="help">Status</span>
+</p>
+
+<div class="row">
+  <section class="card" aria-labelledby="details-heading">
+    <h2 id="details-heading">Details</h2>
+    <dl>
+      <dt>Requester</dt><dd>{{ req.requester.username }}</dd>
+      <dt>Department</dt><dd>{{ req.department.name }}</dd>
+      <dt>Type</dt><dd>{{ req.get_request_type_display }}</dd>
+      <dt>Amount</dt><dd>{% if req.amount %}{{ req.amount }}{% else %}—{% endif %}</dd>
+      <dt>Created</dt><dd>{{ req.created_at|date:"Y-m-d H:i" }}</dd>
+      <dt>Updated</dt><dd>{{ req.updated_at|date:"Y-m-d H:i" }}</dd>
+    </dl>
+    {% if can_edit %}
+    <div class="actions">
+      <a href="{% url 'approvals:request_edit' req.pk %}">Edit draft</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="workflow-heading">
+    <h2 id="workflow-heading">Workflow</h2>
+    {% if can_submit %}
+    <form method="post" action="{% url 'approvals:request_submit' req.pk %}">
+      {% csrf_token %}
+      <button type="submit">Submit for approval</button>
+    </form>
+    {% endif %}
+
+    {% if can_decide %}
+    <form method="post" action="{% url 'approvals:request_decision' req.pk %}">
+      {% csrf_token %}
+      <div class="actions">
+        <button type="submit" name="decision" value="approve">Approve</button>
+      </div>
+    </form>
+    <form method="post" action="{% url 'approvals:request_decision' req.pk %}">
+      {% csrf_token %}
+      <label for="id_reason">Rejection reason (optional)</label>
+      <input type="text" id="id_reason" name="reason" maxlength="255">
+      <div class="actions">
+        <button type="submit" name="decision" value="reject" class="danger">Reject</button>
+      </div>
+    </form>
+    {% endif %}
+
+    {% if not can_submit and not can_decide %}
+    <p class="help">No workflow actions are available to you for this request.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card" aria-labelledby="documents-heading">
+  <h2 id="documents-heading">Documents</h2>
+  <table>
+    <caption>Attached documents and their parsing status.</caption>
+    <thead>
+      <tr>
+        <th scope="col">File</th>
+        <th scope="col">Parse status</th>
+        <th scope="col">Job</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doc in documents %}
+      <tr>
+        <td>{{ doc.original_name|default:doc.file.name }}</td>
+        <td><span class="badge badge-{{ doc.parse_status }}">{{ doc.get_parse_status_display }}</span></td>
+        <td>{{ doc.job_id|default:"—" }}</td>
+        <td>
+          {% if can_edit %}
+          <form method="post" action="{% url 'approvals:document_process' req.pk doc.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="secondary">Process</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{% url 'approvals:document_refresh' req.pk doc.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="secondary">Refresh status</button>
+          </form>
+        </td>
+      </tr>
+      {% if doc.parsed_data %}
+      <tr>
+        <td colspan="4">
+          <details>
+            <summary>Parsed data for {{ doc.original_name|default:doc.file.name }}</summary>
+            <pre>{{ doc.parsed_data }}</pre>
+          </details>
+        </td>
+      </tr>
+      {% endif %}
+      {% if doc.error %}
+      <tr>
+        <td colspan="4">
+          <p class="messages" role="alert"><span class="error">{{ doc.error }}</span></p>
+        </td>
+      </tr>
+      {% endif %}
+      {% empty %}
+      <tr><td colspan="4">No documents attached.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if can_edit %}
+  <form method="post" action="{% url 'approvals:request_upload' req.pk %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="{{ document_form.file.id_for_label }}">Upload a document (CSV, PDF or TXT)</label>
+    {{ document_form.file }}
+    {{ document_form.file.errors }}
+    <p class="help">Max size {{ MAX_UPLOAD_SIZE|default:"5 MB" }}. Allowed types: CSV, PDF, TXT.</p>
+    <div class="actions">
+      <button type="submit">Upload</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+{% if audit_logs %}
+<section class="card" aria-labelledby="audit-heading">
+  <h2 id="audit-heading">Audit log</h2>
+  <table>
+    <caption>Every status change for this request.</caption>
+    <thead>
+      <tr>
+        <th scope="col">When</th>
+        <th scope="col">Actor</th>
+        <th scope="col">Action</th>
+        <th scope="col">From</th>
+        <th scope="col">To</th>
+        <th scope="col">Detail</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in audit_logs %}
+      <tr>
+        <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+        <td>{{ log.actor.username|default:"system" }}</td>
+        <td>{{ log.get_action_display }}</td>
+        <td>{{ log.from_status|default:"—" }}</td>
+        <td>{{ log.to_status|default:"—" }}</td>
+        <td>{{ log.detail|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

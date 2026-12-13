@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Audit log — ApprovalDesk{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+{% if is_admin %}
+<p class="help">Showing every audit entry (Admin).</p>
+{% elif is_approver %}
+<p class="help">Showing audit entries for requests in your department.</p>
+{% else %}
+<p class="help">Showing audit entries for your own requests.</p>
+{% endif %}
+
+<table>
+  <caption>Most recent 200 entries.</caption>
+  <thead>
+    <tr>
+      <th scope="col">When</th>
+      <th scope="col">Request</th>
+      <th scope="col">Actor</th>
+      <th scope="col">Action</th>
+      <th scope="col">From</th>
+      <th scope="col">To</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for log in logs %}
+    <tr>
+      <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+      <td><a href="{% url 'approvals:request_detail' log.request_id %}">{{ log.request.title }}</a></td>
+      <td>{{ log.actor.username|default:"system" }}</td>
+      <td>{{ log.get_action_display }}</td>
+      <td>{{ log.from_status|default:"—" }}</td>
+      <td>{{ log.to_status|default:"—" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">No audit entries visible to you.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
