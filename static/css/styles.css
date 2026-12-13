@@ -1,0 +1,176 @@
+/* ApprovalDesk styles.
+   Accessibility notes:
+   - Body text uses #1b1f23 on #ffffff (contrast ~16:1, well over WCAG AA 4.5:1).
+   - Status is signalled by text as well as colour (never colour alone).
+   - :focus-visible draws a thick outline so keyboard users can always see focus.
+*/
+:root {
+  --ink: #1b1f23;
+  --muted: #4b5563;
+  --line: #d0d7de;
+  --brand: #0b4f8a;
+  --bg: #f6f8fa;
+  --ok-bg: #e6f4ea;
+  --ok-ink: #14532d;
+  --warn-bg: #fff4e5;
+  --warn-ink: #7a3f00;
+  --bad-bg: #fde8e8;
+  --bad-ink: #8a1c1c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+a { color: var(--brand); }
+
+/* Skip link: hidden until focused, then visible. */
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: #fff;
+  color: var(--brand);
+  padding: 0.5rem 1rem;
+  z-index: 100;
+  border: 2px solid var(--brand);
+}
+.skip-link:focus { left: 0; }
+
+/* Visible focus for every interactive element. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.site-header {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 0.75rem 1rem;
+}
+.site-header .who { color: var(--muted); }
+
+nav[aria-label="Main"] {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 0 1rem;
+}
+nav[aria-label="Main"] ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+}
+nav[aria-label="Main"] a {
+  display: inline-block;
+  padding: 0.6rem 0.75rem;
+  text-decoration: none;
+  color: var(--ink);
+  border-bottom: 3px solid transparent;
+}
+nav[aria-label="Main"] a:hover { background: var(--bg); }
+nav[aria-label="Main"] a[aria-current="page"] {
+  border-bottom-color: var(--brand);
+  font-weight: 600;
+}
+
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+h1, h2, h3 { line-height: 1.25; }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+caption {
+  text-align: left;
+  padding: 0.5rem 0;
+  color: var(--muted);
+}
+th, td {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+th { background: var(--bg); }
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.badge-draft { background: #eef1f4; color: #333c45; border-color: #c3ccd4; }
+.badge-submitted { background: #e7f0fb; color: #0b4f8a; border-color: #a9c8ea; }
+.badge-under_review { background: var(--warn-bg); color: var(--warn-ink); border-color: #f0c58a; }
+.badge-approved { background: var(--ok-bg); color: var(--ok-ink); border-color: #a8d5b5; }
+.badge-rejected { background: var(--bad-bg); color: var(--bad-ink); border-color: #e5a8a8; }
+
+label { display: block; font-weight: 600; margin-top: 0.75rem; }
+.help { color: var(--muted); font-size: 0.9rem; }
+input, select, textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #6b7280;
+  border-radius: 4px;
+  font: inherit;
+}
+input[type="checkbox"] { width: auto; }
+
+button {
+  font: inherit;
+  padding: 0.5rem 0.9rem;
+  border-radius: 4px;
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+}
+button.secondary { background: #fff; color: var(--brand); }
+button.danger { background: #8a1c1c; border-color: #8a1c1c; }
+button.danger-secondary { background: #fff; color: #8a1c1c; border-color: #8a1c1c; }
+
+.messages { list-style: none; padding: 0; }
+.messages li {
+  padding: 0.6rem 0.9rem;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  margin-bottom: 0.5rem;
+  background: #fff;
+}
+.messages li.error { background: var(--bad-bg); border-color: #e5a8a8; color: var(--bad-ink); }
+.messages li.success { background: var(--ok-bg); border-color: #a8d5b5; color: var(--ok-ink); }
+.messages li.warning { background: var(--warn-bg); border-color: #f0c58a; color: var(--warn-ink); }
+
+.errorlist { list-style: none; padding: 0; margin: 0.25rem 0; color: #8a1c1c; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.row > * { flex: 1 1 16rem; }
