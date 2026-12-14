@@ -12,8 +12,7 @@ background worker parses the files and produces reports.
 It is deliberately small: the value is that every claim below is backed by a
 number that was measured on this machine.
 
-> Screenshots / demo GIF: add them under `docs/screenshots/` and link them
-> here. The README is written to stand on its own without them.
+<img src="images/problem.png" alt="Five common approval problems: lost requests, no record, open access, manual reports and slow screens" width="420">
 
 ---
 
@@ -33,6 +32,10 @@ A miniature ERP feature — a document approval workflow:
   back to the request.
 - A **monthly report** aggregates approved requests per department (viewed in
   the browser or exported as CSV).
+
+---
+
+<img src="images/flow.png" alt="Request flow: Draft, Submitted, Under Review, then Approved or Rejected, followed by a monthly report" width="420">
 
 ---
 
@@ -124,7 +127,7 @@ Django's (both read the same `.env`).
 Roles are Django **groups**, created by a data migration
 (`accounts/migrations/0002_create_roles.py`): `Requester`, `Approver`, `Admin`
 (Admin = superuser/staff). Enforcement lives in
-[permissions.py](file:///C:/Users/lenovo/Documents/Trae/default/approvals/permissions.py)
+[permissions.py](approvals/permissions.py)
 and is called by the views, so hiding a button is never the only protection.
 
 | Action | Requester | Approver | Admin |
@@ -139,18 +142,22 @@ and is called by the views, so hiding a button is never the only protection.
 
 Every **No** in this table has a test, both as a unit test of the permission
 function and as an HTTP test asserting `403`
-([test_permissions.py](file:///C:/Users/lenovo/Documents/Trae/default/tests/test_permissions.py),
-[test_views_permissions.py](file:///C:/Users/lenovo/Documents/Trae/default/tests/test_views_permissions.py)).
+([test_permissions.py](tests/test_permissions.py),
+[test_views_permissions.py](tests/test_views_permissions.py)).
 
 ---
 
-## 5. Benchmark results — threads vs processes (gap 2)
+<img src="images/results.png" alt="Measured results: 400 to 2 queries, 498 to 22 ms, 28.7 to 8.3 s, 68 tests, Lighthouse 100, 0 axe violations" width="420">
+
+---
+
+## 5. Benchmark results — threads vs processes
 
 **Question:** the invoice parser is CPU-bound (per-row `Decimal` maths and a
 dict rollup). Does parallelism help, and does it help differently for threads
 vs processes?
 
-**Method** ([benchmarks/benchmark_parse.py](file:///C:/Users/lenovo/Documents/Trae/default/benchmarks/benchmark_parse.py)):
+**Method** ([benchmarks/benchmark_parse.py](benchmarks/benchmark_parse.py)):
 generate valid CSV blobs of a target size, split into 4 chunks (fixed work),
 and run the same `parse_invoice_csv` function three ways — sequentially, with
 `ThreadPoolExecutor`, and with `ProcessPoolExecutor` — varying the pool size.
@@ -193,11 +200,11 @@ kept. Machine: **2 CPU cores**.
   (8.27 s): there are only 2 cores, so extra processes just add context
   switching and memory pressure.
 
-**Costs of the process route** (worth stating in an interview): start-up time
+**Costs of the process route**: start-up time
 per worker, pickling of arguments and results, and higher memory use (each
 process is a separate interpreter). The process pool is created once and
 reused, and the parser stays at module top level so it is picklable
-([worker/processing.py](file:///C:/Users/lenovo/Documents/Trae/default/worker/processing.py)).
+([worker/processing.py](worker/processing.py)).
 
 **Where threads are still right:** I/O-bound work. Waiting on the database or
 a network call releases the GIL, so a `ThreadPoolExecutor` is the correct tool
@@ -205,13 +212,13 @@ there — the opposite of the CPU-bound parser benchmarked here.
 
 ---
 
-## 6. Performance — the N+1 fix (gap 5)
+## 6. Performance — the N+1 fix
 
 **Symptom.** The approval queue rendered a `Request` list and, per row,
 touched `request.requester`, `request.department` and `request.documents.all()`
 — the classic N+1.
 
-**Method** ([approvals/management/commands/benchmark_queries.py](file:///C:/Users/lenovo/Documents/Trae/default/approvals/management/commands/benchmark_queries.py)):
+**Method** ([approvals/management/commands/benchmark_queries.py](approvals/management/commands/benchmark_queries.py)):
 seed 120+ requests, then render the queue both ways and count queries with
 Django's `CaptureQueriesContext`.
 
@@ -230,7 +237,7 @@ keys, `prefetch_related("documents")` for the reverse relation, a composite
 index `["department", "status", "-created_at"]` on `Request` for the filter +
 ordering, and a short-TTL (60 s) cache on the monthly report aggregation. Both
 variants live in
-[querysets.py](file:///C:/Users/lenovo/Documents/Trae/default/approvals/querysets.py)
+[querysets.py](approvals/querysets.py)
 so the before/after is reproducible: the queue accepts `?naive=1` to show the
 original behaviour.
 
@@ -239,7 +246,7 @@ meaningful metric; wall time varies with the machine.
 
 ---
 
-## 7. Accessibility audit (gap 4)
+## 7. Accessibility audit
 
 **Achieved: Lighthouse 100 (accessibility) and 0 axe-core violations.** No
 "before" score is claimed, because accessibility was built into the templates
@@ -250,7 +257,7 @@ messages, status shown as **text plus colour**, WCAG AA body contrast
 take a measurement against, so the "before" column stays `n/a` rather than a
 made-up number.
 
-**Tooling** ([benchmarks/a11y_audit.js](file:///C:/Users/lenovo/Documents/Trae/default/benchmarks/a11y_audit.js)):
+**Tooling** ([benchmarks/a11y_audit.js](benchmarks/a11y_audit.js)):
 `axe-core` (full default ruleset) driven by Puppeteer over 7 real pages, and
 Google **Lighthouse** for the score.
 
@@ -267,10 +274,10 @@ visible, tab order is logical, and there are no keyboard traps.
 
 ---
 
-## 8. Git workflow and tests (gap 6)
+## 8. Git workflow and tests
 
 The workflow is part of the deliverable — see
-[CONTRIBUTING.md](file:///C:/Users/lenovo/Documents/Trae/default/CONTRIBUTING.md)
+[CONTRIBUTING.md](CONTRIBUTING.md)
 for the branching strategy, commit-message style, PR checklist and the
 deliberate conflict/rebase exercises.
 
@@ -278,7 +285,7 @@ deliberate conflict/rebase exercises.
 - One pull request per branch with a real description.
 - One hand-resolved merge conflict and one interactive rebase are kept in the
   real history.
-- CI ([.github/workflows/ci.yml](file:///C:/Users/lenovo/Documents/Trae/default/.github/workflows/ci.yml))
+- CI ([.github/workflows/ci.yml](.github/workflows/ci.yml))
   runs on every pull request: `ruff` lint + format check, and `pytest` against
   both SQLite and a Postgres service container.
 
@@ -298,8 +305,8 @@ ruff check . && ruff format --check .
 The security tests cover the permission matrix **and** every worker JWT
 failure mode — missing, expired, tampered, wrong-scope, plus a Django→worker
 interop test proving a token Django issues is accepted
-([test_worker_jwt.py](file:///C:/Users/lenovo/Documents/Trae/default/tests/test_worker_jwt.py),
-[test_security.py](file:///C:/Users/lenovo/Documents/Trae/default/tests/test_security.py)).
+([test_worker_jwt.py](tests/test_worker_jwt.py),
+[test_security.py](tests/test_security.py)).
 
 ### Security checklist → where it lives
 
@@ -307,13 +314,13 @@ interop test proving a token Django issues is accepted
   one is rejected with 403).
 - `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`,
   HSTS, `X-Frame-Options`, `nosniff`, referrer policy and a CSP header
-  ([config/middleware.py](file:///C:/Users/lenovo/Documents/Trae/default/config/middleware.py)).
+  ([config/middleware.py](config/middleware.py)).
 - JWTs signed with a secret from the environment, short TTL (120 s), scope
   claim; the worker rejects missing/expired/tampered/wrong-scope tokens.
 - Upload checks: allowed extensions, size limit and content-type check.
 - Object-level permission checks in the **views**, not only in templates.
 - Rate limiting on login and upload
-  ([config/ratelimit.py](file:///C:/Users/lenovo/Documents/Trae/default/config/ratelimit.py)).
+  ([config/ratelimit.py](config/ratelimit.py)).
 
 ---
 
@@ -349,21 +356,8 @@ interop test proving a token Django issues is accepted
 
 ---
 
-## The six gaps → evidence
-
-| Gap | What was built | Evidence |
-| --- | --- | --- |
-| 1. Django | Models, ORM, templates, auth, groups/permissions, admin | Working app (this repo) |
-| 2. Multi-processing | Parser benchmarked threads vs `ProcessPoolExecutor` | §5 table + GIL write-up |
-| 3. Security | JWT between services, role checks, CSRF, secure cookies, audit log | §8 tests prove each rule |
-| 4. Accessibility | Keyboard nav, focus states, labels, landmarks, contrast | §7 axe 0 violations / Lighthouse 100 |
-| 5. Performance | Naive queue → N+1 found and fixed | §6 400 → 2 queries |
-| 6. Git | Branches, PRs, conflict, interactive rebase, CI | §8 + CONTRIBUTING.md |
-
----
-
 ## Troubleshooting
 
 - **`ImproperlyConfigured: SECRET_KEY`** — copy `.env.example` to `.env` and set `DJANGO_SECRET_KEY`.
-- **Worker returns `401`** — Django and the worker must share `WORKER_JWT_SECRET`; restart both processes after changing it.
+- **Worker returns `401`** — Django and the worker must share `JWT_SECRET`; restart both processes after changing it.
 - **`pytest` cannot import Django** — run tests through the project virtualenv (`python -m pytest`), not a global interpreter.
